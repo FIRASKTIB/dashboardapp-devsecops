@@ -59,7 +59,7 @@ jobs:
       # 5. SCA - analyse des dépendances Maven (pom.xml) avec Trivy
       #    (équivalent de "npm audit" pour un projet Java)
       - name: SCA - rapport des dépendances
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -70,7 +70,7 @@ jobs:
           exit-code: '0'
 
       - name: SCA - bloquer si vulnérabilité CRITICAL
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -85,7 +85,7 @@ jobs:
 
       # 7. Container scan - Trivy (TP2)
       - name: Trivy - rapport de l'image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.DOCKER_IMAGE_NAME }}
           format: json
@@ -94,7 +94,7 @@ jobs:
           exit-code: '0'
 
       - name: Trivy - bloquer si vulnérabilité CRITICAL
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.DOCKER_IMAGE_NAME }}
           format: table
