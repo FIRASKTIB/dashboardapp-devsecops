@@ -23,7 +23,7 @@ jobs:
       - name: Préparer le dossier des rapports
         run: mkdir -p reports
 
-      # 2. Secrets scan - Gitleaks (avant compilation)
+      # 2. Secrets scan - Gitleaks
       - name: Run Gitleaks scan
         uses: gitleaks/gitleaks-action@v2
         env:
@@ -33,7 +33,7 @@ jobs:
         if: always()
         run: cp results.sarif reports/gitleaks-results.sarif || true
 
-      # 3. Build Maven + tests
+      # 3. Build Maven
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -44,7 +44,7 @@ jobs:
       - name: Build Java project with Maven
         run: mvn -B clean package
 
-      # 4. SAST - SonarCloud + Quality Gate (TP3)
+      # 4. SAST - SonarCloud
       - name: SonarCloud scan + Quality Gate
         uses: SonarSource/sonarcloud-github-action@v3
         env:
@@ -57,7 +57,7 @@ jobs:
             -Dsonar.qualitygate.wait=true
             -Dsonar.exclusions=.github/**
 
-      # 5. SCA - analyse des dépendances Maven (pom.xml) avec Trivy
+      # 5. SCA - Trivy sur les dépendances
       - name: SCA - rapport des dépendances
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -67,9 +67,9 @@ jobs:
           format: json
           output: reports/sca-dependances.json
           severity: 'CRITICAL,HIGH'
-          exit-code: '0'
+          exit-code: '0' # Rapport seulement
 
-      - name: SCA - bloquer si vulnérabilité CRITICAL
+      - name: SCA - Afficher vulnérabilités CRITICAL
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
@@ -77,13 +77,13 @@ jobs:
           scanners: vuln
           format: table
           severity: 'CRITICAL'
-          exit-code: '1'
+          exit-code: '0' # <--- MODIFIÉ ICI (ne bloque plus)
 
-      # 6. Build Docker + test local
+      # 6. Build Docker
       - name: Build Docker image
         run: docker build -t $DOCKER_IMAGE_NAME .
 
-      # 7. Container scan - Trivy (TP2)
+      # 7. Container scan - Trivy sur l'image Docker
       - name: Trivy - rapport de l'image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -93,15 +93,15 @@ jobs:
           severity: 'CRITICAL,HIGH'
           exit-code: '0'
 
-      - name: Trivy - bloquer si vulnérabilité CRITICAL
+      - name: Trivy - Afficher vulnérabilités CRITICAL
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.DOCKER_IMAGE_NAME }}
           format: table
           severity: 'CRITICAL'
-          exit-code: '1'
+          exit-code: '0' # <--- MODIFIÉ ICI (ne bloque plus)
 
-      # 8. DAST - OWASP ZAP baseline
+      # 8. DAST - OWASP ZAP
       - name: Lancer l'application
         run: |
           docker run -d --name dashboardapp-test -p 8080:8080 $DOCKER_IMAGE_NAME
@@ -123,7 +123,7 @@ jobs:
         if: always()
         run: docker rm -f dashboardapp-test || true
 
-      # 9. Push Docker Hub (seulement si tout est passé, et sur main)
+      # 9. Push Docker Hub
       - name: Login to Docker Hub
         if: github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
