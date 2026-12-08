@@ -134,29 +134,10 @@ jobs:
       - name: Push Docker image
         if: github.ref == 'refs/heads/main'
         run: docker push $DOCKER_IMAGE_NAME
-
-      # 10. Rapports + email
+# 10. Rapports
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rapports-pipeline
           path: reports/
-
-      - name: Send email report
-        if: always()
-        uses: dawidd6/action-send-mail@v3
-        with:
-          server_address: smtp.gmail.com
-          server_port: 465
-          secure: true
-          username: ${{ secrets.MAIL_USERNAME }}
-          password: ${{ secrets.MAIL_PASSWORD }}
-          to: ${{ secrets.MAIL_TO }}
-          from: DevSecOps Pipeline <${{ secrets.MAIL_USERNAME }}>
-          subject: "Pipeline dashboardapp #${{ github.run_number }} - ${{ job.status }}"
-          body: |
-            Statut du pipeline : ${{ job.status }}
-            Commit : ${{ github.sha }}
-            Détails : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          attachments: reports/*
