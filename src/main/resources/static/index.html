@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f3f5f9; color: #1f2937; }
+    header { background: #1e3a8a; color: #fff; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 22px; }
+    #status { font-size: 13px; opacity: .85; }
+    main { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .card .label { font-size: 13px; color: #6b7280; }
+    .card .value { font-size: 30px; font-weight: bold; margin-top: 6px; }
+    .panel { background: #fff; border-radius: 10px; padding: 20px; margin-top: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .panel h2 { margin: 0 0 16px; font-size: 16px; }
+    .chart { display: flex; align-items: flex-end; gap: 14px; height: 200px; }
+    .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .bar { width: 100%; background: #3b82f6; border-radius: 6px 6px 0 0; min-height: 2px; }
+    .bar-value { font-size: 12px; margin-bottom: 4px; }
+    .bar-label { font-size: 12px; margin-top: 6px; color: #6b7280; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+    td:last-child { text-align: right; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dashboard</h1>
+    <span id="status">Chargement...</span>
+  </header>
+
+  <main>
+    <section class="cards">
+      <div class="card"><div class="label">Utilisateurs</div><div class="value" id="users">-</div></div>
+      <div class="card"><div class="label">Commandes</div><div class="value" id="orders">-</div></div>
+      <div class="card"><div class="label">Chiffre d'affaires (€)</div><div class="value" id="revenue">-</div></div>
+    </section>
+
+    <section class="panel">
+      <h2>Ventes mensuelles (€)</h2>
+      <div class="chart" id="chart"></div>
+    </section>
+
+    <section class="panel">
+      <h2>État du serveur</h2>
+      <table>
+        <tr><td>Version Java</td><td id="java">-</td></tr>
+        <tr><td>Mémoire utilisée</td><td id="memory">-</td></tr>
+        <tr><td>Temps de fonctionnement</td><td id="uptime">-</td></tr>
+        <tr><td>Heure du serveur</td><td id="time">-</td></tr>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    function setText(id, text) {
+      document.getElementById(id).textContent = text;
+    }
+
+    function drawChart(sales) {
+      const chart = document.getElementById('chart');
+      chart.replaceChildren();
+      const max = Math.max(...sales.map(s => s.amount));
+      sales.forEach(s => {
+        const wrap = document.createElement('div');
+        wrap.className = 'bar-wrap';
+
+        const value = document.createElement('div');
+        value.className = 'bar-value';
+        value.textContent = s.amount;
+
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.height = Math.round((s.amount / max) * 150) + 'px';
+
+        const label = document.createElement('div');
+        label.className = 'bar-label';
+        label.textContent = s.month;
+
+        wrap.append(value, bar, label);
+        chart.appendChild(wrap);
+      });
+    }
+
+    async function loadStats() {
+      try {
+        const response = await fetch('/api/stats');
+        if (!response.ok) { throw new Error('HTTP ' + response.status); }
+        const s = await response.json();
+
+        setText('users', s.users.toLocaleString('fr-FR'));
+        setText('orders', s.orders.toLocaleString('fr-FR'));
+        setText('revenue', s.revenue.toLocaleString('fr-FR'));
+        setText('java', s.javaVersion);
+        setText('memory', s.usedMemoryMb + ' Mo');
+        setText('uptime', s.uptimeSeconds + ' s');
+        setText('time', new Date(s.serverTime).toLocaleString('fr-FR'));
+        drawChart(s.sales);
+        setText('status', 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR'));
+      } catch (e) {
+        setText('status', 'Erreur de chargement');
+      }
+    }
+
+    loadStats();
+    setInterval(loadStats, 5000);
+  </script>
+</body>
+</html>
