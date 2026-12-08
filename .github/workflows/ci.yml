@@ -57,7 +57,7 @@ jobs:
             -Dsonar.qualitygate.wait=true
             -Dsonar.exclusions=.github/**
 
-      # 5. SCA - Trivy sur les dépendances (Non bloquant)
+      # 5. SCA - Trivy sur les dépendances
       - name: SCA - rapport des dépendances
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -83,7 +83,7 @@ jobs:
       - name: Build Docker image
         run: docker build -t $DOCKER_IMAGE_NAME .
 
-      # 7. Container scan - Trivy sur l'image Docker (Non bloquant)
+      # 7. Container scan - Trivy sur l'image Docker
       - name: Trivy - rapport de l'image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -101,7 +101,7 @@ jobs:
           severity: 'CRITICAL'
           exit-code: '0'
 
-      # 8. DAST - OWASP ZAP (Mise à jour vers v0.14.0)
+      # 8. DAST - OWASP ZAP
       - name: Lancer l'application
         run: |
           docker run -d --name dashboardapp-test -p 8080:8080 $DOCKER_IMAGE_NAME
@@ -135,10 +135,33 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: docker push $DOCKER_IMAGE_NAME
       
-      # 10. Rapports
+      # 10. Rapports et Email
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rapports-pipeline
           path: reports/
+
+      - name: Send email report
+        if: always() # Envoie l'email même si le pipeline échoue
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: "Rapport du pipeline - ${{ github.repository }} - ${{ job.status }}"
+          to: ${{ secrets.MAIL_TO }}
+          from: ${{ secrets.MAIL_USERNAME }}
+          body: |
+            Bonjour,
+            
+            Le pipeline CI/CD pour le dépôt ${{ github.repository }} vient de se terminer avec le statut : ${{ job.status }}.
+            
+            Vous trouverez ci-joint les rapports de sécurité (Gitleaks, Trivy, SCA).
+            
+            Cordialement,
+            GitHub Actions
+          attachments: reports/*
