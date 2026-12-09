@@ -102,6 +102,9 @@ jobs:
           exit-code: '0'
 
       # 8. DAST - OWASP ZAP
+            # 8. DAST - OWASP ZAP
+      # 8. DAST - OWASP ZAP
+
       - name: Lancer l'application
         run: |
           docker run -d --name dashboardapp-test -p 8080:8080 $DOCKER_IMAGE_NAME
